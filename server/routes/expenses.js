@@ -1,0 +1,71 @@
+import auth from "../middleware/auth.js";
+import { Router } from "express";
+import pool from "../db.js";
+
+
+const router = Router();
+router.post("/", auth, async (req, res) => {
+  try {
+    const { amount, description, category, date } = req.body;
+    if (!amount || !description || !category || !date) {
+      return res.status(400).json({ error: "Missing fields" });
+    }
+    if (typeof amount !== "number" || amount <= 0)
+      return res.status(400).json({ error: "Invalid amount" });
+    const cents = Math.round(Number(amount) * 100);
+    const result = await pool.query(
+      "INSERT INTO expenses (user_id, amount, description, category, date) VALUES ($1,$2,$3,$4,$5) RETURNING *",
+      [req.userId, cents, description, category, date],
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.get("/", auth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT * FROM expenses WHERE user_id =$1 ORDER BY date DESC, created_at DESC",
+      [req.userId],
+    );
+    res.status(200).json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.delete("/:id", auth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query(
+      "DELETE FROM expenses WHERE id = $1 AND user_id = $2 RETURNING id ",
+      [id, req.userId],
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Not found" });
+    }
+    return res.status(200).json({ message: "Deleted" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.get("/total", auth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT COALESCE(SUM(amount), 0) AS total FROM expenses WHERE user_id = $1",
+      [req.userId],
+    );
+    const number = Number(result.rows[0].total) / 100;
+    return res.status(200).json({ total: number });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+export default router;
