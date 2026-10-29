@@ -1,20 +1,12 @@
-import { useEffect, useState } from "react";
+import Login from "./Login";
+import Dashboard from "./Dashboard";
 
-function App() {
-  const [health, setHealth] = useState("Loading...");
+export default function App() {
+  const token = localStorage.getItem("token");
 
-  useEffect(() => {
-    fetch("http://localhost:3000/api/health")
-      .then((res) => res.json())
-      .then((data) => setHealth(data.status))
-      .catch((err) => setHealth("Error"));
-  }, []);
+  if (token) {
+    return <Dashboard />;
+  }
 
-  return (
-    <div className="flex justify-center items-center h-screen text-2xl font-bold">
-      Backend Status: {health}
-    </div>
-  );
+  return <Login />;
 }
-
-export default App;
