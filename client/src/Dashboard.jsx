@@ -31,7 +31,7 @@ export default function Dashboard() {
     fetchData();
   }, []);
 
-  async function handleAddExpense(e){
+  async function handleAddExpense(e) {
     e.preventDefault();
     const result = await fetch("http://localhost:3000/api/expenses", {
       method: "POST",
@@ -48,6 +48,22 @@ export default function Dashboard() {
     });
     window.location.reload();
   }
+  async function handleDelete(id) {
+    const result = await fetch(`http://localhost:3000/api/expenses/${id}`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + localStorage.getItem("token"),
+      },
+    });
+    window.location.reload();
+  }
+
+  async function handleLogout() {
+    localStorage.removeItem("token");
+
+    window.location.reload();
+  }
 
   return (
     <div className="min-h-screen bg-gray-100 p-8">
@@ -55,7 +71,10 @@ export default function Dashboard() {
         {/* Header */}
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">My Expenses</h1>
-          <button className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">
+          <button
+            onClick={handleLogout}
+            className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600"
+          >
             Logout
           </button>
         </div>
@@ -129,7 +148,10 @@ export default function Dashboard() {
                     <span className="font-bold text-blue-600">
                       ${(exp.amount / 100).toFixed(2)}
                     </span>
-                    <button className="text-red-500 hover:text-red-700 font-bold">
+                    <button
+                      onClick={() => handleDelete(exp.id)}
+                      className="text-red-500 hover:text-red-700 font-bold"
+                    >
                       X
                     </button>
                   </div>
