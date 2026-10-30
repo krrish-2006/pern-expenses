@@ -1,11 +1,13 @@
 import { Router } from "express";
-import pool from "../db.js";
+import pool from "../db.ts";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import type { Request, Response } from "express";
+
 
 const router = Router();
 
-router.post("/register", async (req, res) => {
+router.post("/register", async (req: Request, res: Response) => {
   const { email, password } = req.body;
   try {
     if (!email || !password) {
@@ -22,14 +24,14 @@ router.post("/register", async (req, res) => {
     );
     return res.status(201).json(result.rows[0]);
   } catch (err) {
-    if (err.code === "23505")
+    if ((err as any).code === "23505")
       return res.status(409).json({ error: "Email already registered" });
     console.error(err);
     res.status(500).json({ error: "Server error" });
   }
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", async (req: Request, res: Response) => {
   const { email, password } = req.body;
   try {
     if (!email || !password) {
@@ -47,9 +49,13 @@ router.post("/login", async (req, res) => {
     if (!match) {
       return res.status(401).json({ error: "Invalid credentials" });
     }
-    const token = jwt.sign({ userId: row.id }, process.env.JWT_SECRET, {
-      expiresIn: "7d",
-    });
+    const token = jwt.sign(
+      { userId: row.id },
+      process.env.JWT_SECRET as string,
+      {
+        expiresIn: "7d",
+      },
+    );
     return res.json({ token, user: { id: row.id, email: row.email } });
   } catch (err) {
     console.error(err);

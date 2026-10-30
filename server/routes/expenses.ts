@@ -1,9 +1,11 @@
-import auth from "../middleware/auth.js";
+import auth from "../middleware/auth.ts";
+import pool from "../db.ts";
+import type { AuthRequest } from "../middleware/auth.ts";
 import { Router } from "express";
-import pool from "../db.js";
+import type { Response } from "express";
 
 const router = Router();
-router.post("/", auth, async (req, res) => {
+router.post("/", auth, async (req: AuthRequest, res: Response) => {
   try {
     const { amount, description, category, date } = req.body;
     if (!amount || !description || !category || !date) {
@@ -23,7 +25,7 @@ router.post("/", auth, async (req, res) => {
   }
 });
 
-router.get("/", auth, async (req, res) => {
+router.get("/", auth, async (req: AuthRequest, res: Response) => {
   try {
     let query;
     let params;
@@ -45,7 +47,7 @@ router.get("/", auth, async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
-router.delete("/:id", auth, async (req, res) => {
+router.delete("/:id", auth, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const result = await pool.query(
@@ -62,7 +64,7 @@ router.delete("/:id", auth, async (req, res) => {
   }
 });
 
-router.get("/total", auth, async (req, res) => {
+router.get("/total", auth, async (req: AuthRequest, res: Response) => {
   try {
     let query;
     let params;

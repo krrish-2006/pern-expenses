@@ -1,14 +1,21 @@
 import { useState, useEffect } from "react";
 
+interface Expense {
+  id: number;
+  amount: number;
+  description: string;
+  category: string;
+  date: string;
+}
+
 export default function Dashboard() {
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
   const [date, setDate] = useState("");
-  const [expenses, setExpenses] = useState([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
   const [total, setTotal] = useState(0);
   const [filterMonth, setFilterMonth] = useState("");
-
   useEffect(() => {
     async function fetchData() {
       const token = localStorage.getItem("token");
@@ -36,7 +43,7 @@ export default function Dashboard() {
     fetchData();
   }, [filterMonth]);
 
-  async function handleAddExpense(e) {
+  async function handleAddExpense(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const res = await fetch("http://localhost:3000/api/expenses", {
       method: "POST",
@@ -51,7 +58,7 @@ export default function Dashboard() {
         date,
       }),
     });
-    const newExpense = await res.json();
+    const newExpense: Expense = await res.json();
 
     setExpenses((prev) => [newExpense, ...prev]);
     setTotal((prev) => prev + newExpense.amount / 100);
@@ -60,7 +67,7 @@ export default function Dashboard() {
     setCategory("");
     setDate("");
   }
-  async function handleDelete(id, amount) {
+  async function handleDelete(id: number, amount: number) {
     const result = await fetch(`http://localhost:3000/api/expenses/${id}`, {
       method: "DELETE",
       headers: {
@@ -108,27 +115,35 @@ export default function Dashboard() {
               type="text"
               placeholder="Amount ($)"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                setAmount(e.target.value)
+              }
               className="border border-gray-300 p-2 rounded w-full"
             />
             <input
               type="text"
               placeholder="Description"
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                setDescription(e.target.value)
+              }
               className="border border-gray-300 p-2 rounded w-full"
             />
             <input
               type="text"
               placeholder="Category"
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                setCategory(e.target.value)
+              }
               className="border border-gray-300 p-2 rounded w-full"
             />
             <input
               type="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                setDate(e.target.value)
+              }
               className="border border-gray-300 p-2 rounded w-full"
             />
             <button
@@ -143,7 +158,9 @@ export default function Dashboard() {
         <input
           type="month"
           value={filterMonth}
-          onChange={(e) => setFilterMonth(e.target.value)}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+            setFilterMonth(e.target.value)
+          }
           className="border border-gray-300 p-2 rounded mb-4 w-full"
         />
 
