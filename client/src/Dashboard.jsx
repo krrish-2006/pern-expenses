@@ -7,21 +7,26 @@ export default function Dashboard() {
   const [date, setDate] = useState("");
   const [expenses, setExpenses] = useState([]);
   const [total, setTotal] = useState(0);
+  const [filterMonth, setFilterMonth] = useState("");
 
   useEffect(() => {
     async function fetchData() {
       const token = localStorage.getItem("token");
       const headers = { Authorization: "Bearer " + token };
       try {
-        const expRes = await fetch("http://localhost:3000/api/expenses", {
-          headers,
-        });
+        const expRes = await fetch(
+          `http://localhost:3000/api/expenses${filterMonth ? `?month=${filterMonth}` : ""}`,
+          {
+            headers,
+          },
+        );
         const expData = await expRes.json();
         setExpenses(expData);
 
-        const totRes = await fetch("http://localhost:3000/api/expenses/total", {
-          headers,
-        });
+        const totRes = await fetch(
+          `http://localhost:3000/api/expenses/total${filterMonth ? `?month=${filterMonth}` : ""}`,
+          { headers },
+        );
         const totData = await totRes.json();
         setTotal(totData.total);
       } catch (err) {
@@ -29,7 +34,7 @@ export default function Dashboard() {
       }
     }
     fetchData();
-  }, []);
+  }, [filterMonth]);
 
   async function handleAddExpense(e) {
     e.preventDefault();
@@ -126,6 +131,13 @@ export default function Dashboard() {
             </button>
           </form>
         </div>
+
+        <input
+          type="month"
+          value={filterMonth}
+          onChange={(e) => setFilterMonth(e.target.value)}
+          className="border border-gray-300 p-2 rounded mb-4 w-full"
+        />
 
         {/* List Area */}
         <div className="bg-white p-6 rounded-lg shadow-md">

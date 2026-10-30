@@ -2,7 +2,6 @@ import auth from "../middleware/auth.js";
 import { Router } from "express";
 import pool from "../db.js";
 
-
 const router = Router();
 router.post("/", auth, async (req, res) => {
   try {
@@ -26,17 +25,26 @@ router.post("/", auth, async (req, res) => {
 
 router.get("/", auth, async (req, res) => {
   try {
-    const result = await pool.query(
-      "SELECT * FROM expenses WHERE user_id =$1 ORDER BY date DESC, created_at DESC",
-      [req.userId],
-    );
+    let query;
+    let params;
+
+    if (req.query.month) {
+      query =
+        "SELECT * FROM expenses WHERE user_id = $1 AND to_char(date, 'YYYY-MM') = $2 ORDER BY date DESC, created_at DESC";
+      params = [req.userId, req.query.month];
+    } else {
+      query =
+        "SELECT * FROM expenses WHERE user_id = $1 ORDER BY date DESC, created_at DESC";
+      params = [req.userId];
+    }
+
+    const result = await pool.query(query, params);
     res.status(200).json(result.rows);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Server error" });
   }
 });
-
 router.delete("/:id", auth, async (req, res) => {
   try {
     const { id } = req.params;
@@ -56,10 +64,20 @@ router.delete("/:id", auth, async (req, res) => {
 
 router.get("/total", auth, async (req, res) => {
   try {
-    const result = await pool.query(
-      "SELECT COALESCE(SUM(amount), 0) AS total FROM expenses WHERE user_id = $1",
-      [req.userId],
-    );
+    let query;
+    let params;
+
+    if (req.query.month) {
+      query =
+        "SELECT COALESCE(SUM(amount), 0) AS total FROM expenses WHERE user_id = $1 AND to_char(date, 'YYYY-MM') = $2";
+      params = [req.userId, req.query.month];
+    } else {
+      query =
+        "SELECT COALESCE(SUM(amount), 0) AS total FROM expenses WHERE user_id = $1";
+      params = [req.userId];
+    }
+
+    const result = await pool.query(query, params);
     const number = Number(result.rows[0].total) / 100;
     return res.status(200).json({ total: number });
   } catch (err) {
