@@ -38,7 +38,7 @@ export default function Dashboard() {
 
   async function handleAddExpense(e) {
     e.preventDefault();
-    const result = await fetch("http://localhost:3000/api/expenses", {
+    const res = await fetch("http://localhost:3000/api/expenses", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -51,9 +51,16 @@ export default function Dashboard() {
         date,
       }),
     });
-    window.location.reload();
+    const newExpense = await res.json();
+
+    setExpenses((prev) => [newExpense, ...prev]);
+    setTotal((prev) => prev + newExpense.amount / 100);
+    setAmount("");
+    setDescription("");
+    setCategory("");
+    setDate("");
   }
-  async function handleDelete(id) {
+  async function handleDelete(id, amount) {
     const result = await fetch(`http://localhost:3000/api/expenses/${id}`, {
       method: "DELETE",
       headers: {
@@ -61,7 +68,8 @@ export default function Dashboard() {
         Authorization: "Bearer " + localStorage.getItem("token"),
       },
     });
-    window.location.reload();
+    setExpenses((prev) => prev.filter((exp) => exp.id !== id));
+    setTotal((prev) => prev - amount / 100);
   }
 
   async function handleLogout() {
@@ -161,7 +169,7 @@ export default function Dashboard() {
                       ${(exp.amount / 100).toFixed(2)}
                     </span>
                     <button
-                      onClick={() => handleDelete(exp.id)}
+                      onClick={() => handleDelete(exp.id, exp.amount)}
                       className="text-red-500 hover:text-red-700 font-bold"
                     >
                       X
