@@ -88,4 +88,24 @@ router.get("/total", auth, async (req: AuthRequest, res: Response) => {
   }
 });
 
+router.put("/:id", auth, async (req: AuthRequest, res: Response) => {
+  const { id } = req.params;
+  const { amount, description, category, date } = req.body;
+  const cents = Math.round(Number(amount) * 100);
+
+  try {
+    const result = await pool.query(
+      "UPDATE expenses SET amount =$1, description = $2, category = $3, date = $4 WHERE id = $5 AND user_id = $6 RETURNING *",
+      [cents, description, category, date, id, req.userId],
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Not found" });
+    }
+    return res.status(200).json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "server error" });
+  }
+});
+
 export default router;

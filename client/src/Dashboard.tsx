@@ -8,6 +8,7 @@ interface Expense {
   date: string;
 }
 
+
 export default function Dashboard() {
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
@@ -16,6 +17,16 @@ export default function Dashboard() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [total, setTotal] = useState(0);
   const [filterMonth, setFilterMonth] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+
+  function handleEditClick(exp: Expense) {
+    setAmount((exp.amount / 100).toString());
+    setDescription(exp.description);
+    setCategory(exp.category);
+    setDate(exp.date);
+    setEditingId(exp.id);
+  }
+
   useEffect(() => {
     async function fetchData() {
       const token = localStorage.getItem("token");
@@ -43,30 +54,56 @@ export default function Dashboard() {
     fetchData();
   }, [filterMonth]);
 
-  async function handleAddExpense(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const res = await fetch("http://localhost:3000/api/expenses", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + localStorage.getItem("token"),
-      },
-      body: JSON.stringify({
-        amount: Number(amount),
-        description,
-        category,
-        date,
-      }),
-    });
-    const newExpense: Expense = await res.json();
+    async function handleAddExpense(e: React.FormEvent<HTMLFormElement>) {
+      e.preventDefault();
 
-    setExpenses((prev) => [newExpense, ...prev]);
-    setTotal((prev) => prev + newExpense.amount / 100);
-    setAmount("");
-    setDescription("");
-    setCategory("");
-    setDate("");
-  }
+      const url = editingId
+        ? `http://localhost:3000/api/expenses/${editingId}`
+        : "http://localhost:3000/api/expenses";
+      const method = editingId ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method: method,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + localStorage.getItem("token"),
+        },
+        body: JSON.stringify({
+          amount: Number(amount),
+          description,
+          category,
+          date,
+        }),
+      });
+
+      const savedExpense: Expense = await res.json();
+
+      if (editingId) {
+        // Find the old expense to calculate the new total accurately
+        const oldExpense = expenses.find((exp) => exp.id === editingId);
+        if (oldExpense) {
+          setTotal(
+            (prev) =>
+              prev - oldExpense.amount / 100 + savedExpense.amount / 100,
+          );
+        }
+        // Update the expense in the list
+        setExpenses((prev) =>
+          prev.map((exp) => (exp.id === editingId ? savedExpense : exp)),
+        );
+        setEditingId(null);
+      } else {
+        // Add new expense
+        setExpenses((prev) => [savedExpense, ...prev]);
+        setTotal((prev) => prev + savedExpense.amount / 100);
+      }
+
+      // Clear form
+      setAmount("");
+      setDescription("");
+      setCategory("");
+      setDate("");
+    }
   async function handleDelete(id: number, amount: number) {
     const result = await fetch(`http://localhost:3000/api/expenses/${id}`, {
       method: "DELETE",
@@ -150,8 +187,23 @@ export default function Dashboard() {
               type="submit"
               className="col-span-2 bg-blue-600 text-white p-2 rounded hover:bg-blue-700"
             >
-              Add Expense
+              {editingId ? "Update Expense" : "Add Expense"}
             </button>
+            {editingId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingId(null);
+                  setAmount("");
+                  setDescription("");
+                  setCategory("");
+                  setDate("");
+                }}
+                className="col-span-2 bg-gray-500 text-white p-2 rounded hover:bg-gray-600 mt-2"
+              >
+                Cancel Edit
+              </button>
+            )}
           </form>
         </div>
 
@@ -190,6 +242,12 @@ export default function Dashboard() {
                       className="text-red-500 hover:text-red-700 font-bold"
                     >
                       X
+                    </button>
+                    <button
+                      onClick={() => handleEditClick(exp)}
+                      className="text-blue-500 hover:text-blue-700 font-bold"
+                    >
+                      Edit
                     </button>
                   </div>
                 </li>
